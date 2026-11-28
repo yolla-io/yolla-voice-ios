@@ -14,7 +14,7 @@ What it shows:
 
 ## Requirements
 
-Xcode 26 or later, iOS 17 or later. A real iPhone to hear a call: the simulator is fine for the interface and for
+Xcode 26 or later, iOS 17 or later (the example's own interface needs it; the SDK runs from iOS 15). A real iPhone to hear a call: the simulator is fine for the interface and for
 call setup, but not for audio.
 
 ## Run

@@ -17,8 +17,8 @@ with a user interface on top.
 
 ## 1. Project setup
 
-Add the package as the [README](../README.md#installation) says, and add the `YollaVoiceSDK` product to the app
-target. WebRTC comes with it as a package dependency.
+Add the SDK as the [README](../README.md#installation) says, with Swift Package Manager (add the `YollaVoiceSDK`
+product to the app target) or with CocoaPods. WebRTC comes with it as a dependency.
 
 The app target needs three things in its `Info.plist` (target → **Info** and **Signing & Capabilities → Background
 Modes** in Xcode):
@@ -29,7 +29,7 @@ Modes** in Xcode):
 | `UIBackgroundModes` | `audio` | The call keeps its audio when the app goes to the background or the screen locks. |
 | `UIBackgroundModes` | `voip` | Required for CallKit calls. |
 
-The SDK needs iOS 17 or later and Xcode 26 or later.
+The SDK needs iOS 15 or later and Xcode 26 or later.
 
 ## 2. The client
 

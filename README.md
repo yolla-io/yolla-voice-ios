@@ -8,24 +8,40 @@ owns the user interface and CallKit.
 - Call quality statistics and warnings
 - Ringback, busy and end tones, with no audio files to ship
 
-Version 0.1.1.
+Version 0.2.0.
 
 ## Requirements
 
-- iOS 17 or later, Xcode 26 or later
+- iOS 15 or later, Xcode 26 or later
 - A Yolla account, and a backend of yours that asks the Yolla platform for call tokens
 
-The SDK is a binary framework; WebRTC comes with it as a package dependency.
+The SDK is a binary framework; WebRTC comes with it as a dependency.
 
 ## Installation
 
 Swift Package Manager, in Xcode (**File → Add Package Dependencies…**) or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/yolla-io/yolla-voice-ios", from: "0.1.1")
+.package(url: "https://github.com/yolla-io/yolla-voice-ios", from: "0.2.0")
 ```
 
-Add the `YollaVoiceSDK` product to your app target, and in the app's `Info.plist` set:
+Add the `YollaVoiceSDK` product to your app target.
+
+Or CocoaPods. The pod is not in the CocoaPods trunk: the `Podfile` names its podspec by address, with the version
+in it.
+
+```ruby
+platform :ios, '15.0'
+
+target 'YourApp' do
+  use_frameworks! # static linkage (`use_frameworks! :linkage => :static`) works as well
+  pod 'YollaVoiceSDK', :podspec => 'https://raw.githubusercontent.com/yolla-io/yolla-voice-ios/0.2.0/YollaVoiceSDK.podspec'
+end
+```
+
+To update, change the version in the address and run `pod install`. WebRTC comes as the `WebRTC-lib` pod.
+
+Whichever way the SDK got in, in the app's `Info.plist` set:
 
 - `NSMicrophoneUsageDescription`: the text iOS shows when it asks for the microphone;
 - the background modes `audio` and `voip` (**Signing & Capabilities → Background Modes**).
