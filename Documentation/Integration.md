@@ -220,7 +220,7 @@ final class CallKitCalls: NSObject, @preconcurrency CXProviderDelegate, CallDele
         defer { isStarting = false }
         endRequested = false
         // Ask for the microphone now: a permission prompt must not hold up the CallKit action.
-        guard await AVAudioApplication.requestRecordPermission() else { throw VoiceError.microphoneDenied }
+        guard await requestMicrophone() else { throw VoiceError.microphoneDenied }
         try service.prepare()
 
         // The token comes first: CallKit wants the call's UUID, and the SDK makes it from the token.
@@ -415,7 +415,8 @@ final class CallKitCalls: NSObject, @preconcurrency CXProviderDelegate, CallDele
         call = nil // the call keeps its delegate: let go of it
         if let reported {
             // CallKit deactivates audio as soon as the call is reported ended: let the SDK's tone play first.
-            try? await Task.sleep(for: endToneDuration(reason: reason, wasConnected: wasConnected))
+            let tone = endToneDuration(reason: reason, wasConnected: wasConnected)
+            try? await Task.sleep(nanoseconds: UInt64(tone * 1_000_000_000))
             provider.reportCall(with: ended.uuid, endedAt: nil, reason: reported)
         }
         // Only now is CallKit free for the next call: it would refuse a start request while it has this one.
@@ -460,20 +461,30 @@ Points that are easy to miss:
   the provider was given the main queue (`queue: nil`).
 - To show a name in the system's call screen, set `localizedCallerName` in the `CXCallUpdate`.
 
-The helper both classes of this guide use:
+The helpers the classes of this guide use. They are written for iOS 15, the oldest system the SDK runs on, so
+they do without `Duration` (iOS 16) and ask for the microphone in the way each system has:
 
 ```swift
-/// How long the SDK's tone for the end of a call lasts (see Tones), with a small margin; zero when it plays none.
+/// How long the SDK's tone for the end of a call lasts (see Tones), in seconds and with a small margin; zero when
+/// it plays none.
 func endToneDuration(
     reason: Call.EndReason?,
     wasConnected: Bool
-) -> Duration {
-    if wasConnected { return .milliseconds(600) } // the end tone
+) -> TimeInterval {
+    if wasConnected { return 0.6 } // the end tone
     switch reason {
-    case .busy: return .milliseconds(3100)
-    case .noAnswer: return .milliseconds(900)
-    case .failed, .rejected: return .milliseconds(2100) // the reorder tone
-    default: return .zero
+    case .busy: return 3.1
+    case .noAnswer: return 0.9
+    case .failed, .rejected: return 2.1 // the reorder tone
+    default: return 0
+    }
+}
+
+/// Asks the user for the microphone. `AVAudioApplication` does it from iOS 17, the audio session before that.
+func requestMicrophone() async -> Bool {
+    if #available(iOS 17.0, *) { return await AVAudioApplication.requestRecordPermission() }
+    return await withCheckedContinuation { continuation in
+        AVAudioSession.sharedInstance().requestRecordPermission { continuation.resume(returning: $0) }
     }
 }
 ```
@@ -546,7 +557,7 @@ final class CallController: CallDelegate {
         // Keep the session until the SDK's end tone has played, unless the next call has started by then.
         let tone = endToneDuration(reason: reason, wasConnected: wasConnected)
         audioRelease = Task {
-            try? await Task.sleep(for: tone)
+            try? await Task.sleep(nanoseconds: UInt64(tone * 1_000_000_000))
             if !Task.isCancelled { releaseAudio() }
         }
     }

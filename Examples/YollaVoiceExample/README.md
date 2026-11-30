@@ -14,8 +14,8 @@ What it shows:
 
 ## Requirements
 
-Xcode 26 or later, iOS 17 or later (the example's own interface needs it; the SDK runs from iOS 15). A real iPhone to hear a call: the simulator is fine for the interface and for
-call setup, but not for audio.
+Xcode 26 or later, iOS 15 or later, as the SDK itself. A real iPhone to hear a call: the simulator is fine for the
+interface and for call setup, but not for audio.
 
 ## Run
 
@@ -90,6 +90,10 @@ with fakes in place of the SDK and CallKit.
 
 ## Using the code in your app
 
+- **iOS 15.** The app runs on the oldest system the SDK supports, so its models are `ObservableObject`s, its
+  screens use `NavigationView`, and times are in seconds. `Support/Compatibility.swift` has the stand-ins for what
+  came later (`Task.sleep(for:)`, `ShareLink`, `ContentUnavailableView`); with a newer deployment target you can
+  use the system's own.
 - **Concurrency settings.** The app target uses Xcode 26 defaults: `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and
   approachable concurrency. The models, the token provider and the view models state their isolation explicitly;
   the SwiftUI views and helpers rely on the default. If the compiler complains about isolation in a copied file,

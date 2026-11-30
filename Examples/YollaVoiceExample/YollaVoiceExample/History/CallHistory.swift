@@ -7,7 +7,7 @@
 //
 
 import Foundation
-import Observation
+import Combine
 
 /// One call the app placed, as the History tab shows it.
 nonisolated struct CallRecord: Codable, Equatable, Identifiable {
@@ -41,10 +41,10 @@ nonisolated struct CallHistoryStore: @unchecked Sendable { // UserDefaults is th
 }
 
 /// The calls the app placed, newest first. Only the last `capacity` are kept: UserDefaults is not a database.
-@MainActor @Observable
-final class CallHistory {
+@MainActor
+final class CallHistory: ObservableObject {
     static let capacity = 100
-    private(set) var records: [CallRecord]
+    @Published private(set) var records: [CallRecord]
     private let store: CallHistoryStore
 
     init(store: CallHistoryStore = CallHistoryStore()) {

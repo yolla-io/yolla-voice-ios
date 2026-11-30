@@ -8,7 +8,7 @@ owns the user interface and CallKit.
 - Call quality statistics and warnings
 - Ringback, busy and end tones, with no audio files to ship
 
-Version 0.2.0.
+Version 0.2.1.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ The SDK is a binary framework; WebRTC comes with it as a dependency.
 Swift Package Manager, in Xcode (**File → Add Package Dependencies…**) or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/yolla-io/yolla-voice-ios", from: "0.2.0")
+.package(url: "https://github.com/yolla-io/yolla-voice-ios", from: "0.2.1")
 ```
 
 Add the `YollaVoiceSDK` product to your app target.
@@ -35,7 +35,7 @@ platform :ios, '15.0'
 
 target 'YourApp' do
   use_frameworks! # static linkage (`use_frameworks! :linkage => :static`) works as well
-  pod 'YollaVoiceSDK', :podspec => 'https://raw.githubusercontent.com/yolla-io/yolla-voice-ios/0.2.0/YollaVoiceSDK.podspec'
+  pod 'YollaVoiceSDK', :podspec => 'https://raw.githubusercontent.com/yolla-io/yolla-voice-ios/0.2.1/YollaVoiceSDK.podspec'
 end
 ```
 

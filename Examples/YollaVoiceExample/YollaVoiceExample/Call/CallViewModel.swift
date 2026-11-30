@@ -7,8 +7,8 @@
 //
 
 import CallKit
+import Combine
 import Foundation
-import Observation
 import YollaVoiceSDK
 
 /// The subset of `Call` the view model drives; `Call` conforms, tests use a fake.
@@ -23,14 +23,14 @@ protocol CallControlling: AnyObject, Sendable {
 
 extension Call: CallControlling {}
 
-/// How long the tones last that the SDK plays when a call ends. The app waits for them before it lets the audio go.
+/// How long the tones last that the SDK plays when a call ends, in seconds. The app waits for them before it lets the audio go.
 nonisolated struct EndToneDurations: Sendable, Equatable {
     /// After a connected call.
-    var ended: Duration = .milliseconds(500)
-    var busy: Duration = .seconds(3)
-    var noAnswer: Duration = .milliseconds(800)
+    var ended: TimeInterval = 0.5
+    var busy: TimeInterval = 3
+    var noAnswer: TimeInterval = 0.8
     /// The call failed or was rejected before the answer.
-    var failed: Duration = .seconds(2)
+    var failed: TimeInterval = 2
 
     /// The SDK's tones, as its integration guide lists them.
     static let sdk = EndToneDurations()
@@ -40,8 +40,8 @@ nonisolated struct EndToneDurations: Sendable, Equatable {
 ///
 /// With CallKit on, user commands (end, mute, hold) are *requested* from CallKit and executed when the matching
 /// `CXAction` is performed (`hangupFromCallKit`, `applyMute`, `applyHold`), so the system call UI stays in sync.
-@MainActor @Observable
-final class CallViewModel: CallDelegate, Identifiable {
+@MainActor
+final class CallViewModel: ObservableObject, CallDelegate, Identifiable {
     enum Phase: Equatable {
         case connecting
         case ringing(earlyMedia: Bool)
@@ -58,16 +58,16 @@ final class CallViewModel: CallDelegate, Identifiable {
     let startedAt = Date()
     /// Called once, when the call has ended, with its line for the call history.
     var onEnded: ((CallRecord) -> Void)?
-    private(set) var phase: Phase = .connecting
-    private(set) var connectedAt: Date?
-    private(set) var isMuted = false
-    private(set) var isOnHold = false
-    private(set) var warnings: Set<CallQualityWarning> = []
-    private(set) var stats: CallStats?
-    private(set) var callID: String?
-    private(set) var lastError: String?
-    /// How long the SDK's tone for the end of this call lasts; set when the call ends.
-    private(set) var endToneDuration: Duration = .zero
+    @Published private(set) var phase: Phase = .connecting
+    @Published private(set) var connectedAt: Date?
+    @Published private(set) var isMuted = false
+    @Published private(set) var isOnHold = false
+    @Published private(set) var warnings: Set<CallQualityWarning> = []
+    @Published private(set) var stats: CallStats?
+    @Published private(set) var callID: String?
+    @Published private(set) var lastError: String?
+    /// How long the SDK's tone for the end of this call lasts, in seconds; set when the call ends.
+    private(set) var endToneDuration: TimeInterval = 0
 
     private var call: (any CallControlling)?
     private var statsTask: Task<Void, Never>?
@@ -172,7 +172,7 @@ final class CallViewModel: CallDelegate, Identifiable {
         logs.app("error \(text)")
         errorTask?.cancel()
         errorTask = Task {
-            try? await Task.sleep(for: .seconds(4)); lastError = nil
+            try? await Task.sleep(seconds: 4); lastError = nil
         }
     }
 
@@ -244,8 +244,8 @@ final class CallViewModel: CallDelegate, Identifiable {
         reason: Call.EndReason,
         wasConnected: Bool,
         tones: EndToneDurations
-    ) -> Duration {
-        let tone: Duration
+    ) -> TimeInterval {
+        let tone: TimeInterval
         if wasConnected {
             tone = tones.ended
         } else {
@@ -253,11 +253,11 @@ final class CallViewModel: CallDelegate, Identifiable {
             case .busy: tone = tones.busy
             case .noAnswer: tone = tones.noAnswer
             case .failed, .rejected: tone = tones.failed
-            case .localHangup, .remoteHangup, .cancelled: return .zero
-            @unknown default: return .zero
+            case .localHangup, .remoteHangup, .cancelled: return 0
+            @unknown default: return 0
             }
         }
-        return tone + .milliseconds(100)
+        return tone + 0.1
     }
 
     /// Shared end path (also used by tests, which cannot construct a `Call`).
@@ -286,7 +286,7 @@ final class CallViewModel: CallDelegate, Identifiable {
         if let cxReason = Self.cxEndedReason(reason, endedViaCallKit: endedViaCallKit) {
             let callKit = self.callKit, uuid = self.uuid, delay = endToneDuration
             endReport = Task { @MainActor in
-                try? await Task.sleep(for: delay)
+                try? await Task.sleep(seconds: delay)
                 callKit?.reportEnded(uuid, reason: cxReason)
             }
         }
@@ -305,7 +305,7 @@ final class CallViewModel: CallDelegate, Identifiable {
         statsTask?.cancel()
         statsTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(seconds: 1)
                 guard let self, self.phase.isActive else { return }
                 self.stats = await call.stats()
             }

@@ -9,10 +9,9 @@
 import SwiftUI
 
 struct RootView: View {
-    @Environment(AppModel.self) private var appModel
+    @EnvironmentObject private var appModel: AppModel
 
     var body: some View {
-        @Bindable var appModel = appModel
         TabView {
             DialerView().tabItem { Label("Dialer", systemImage: "phone") }
             HistoryView().tabItem { Label("History", systemImage: "clock") }

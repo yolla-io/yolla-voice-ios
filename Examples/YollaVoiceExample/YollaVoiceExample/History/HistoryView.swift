@@ -10,12 +10,13 @@ import SwiftUI
 
 /// The calls placed from this app. A tap on a row calls the number again.
 struct HistoryView: View {
-    @Environment(AppModel.self) private var appModel
+    @EnvironmentObject private var appModel: AppModel
+    @EnvironmentObject private var history: CallHistory
     @State private var confirmingClear = false
-    private var records: [CallRecord] { appModel.history.records }
+    private var records: [CallRecord] { history.records }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 ForEach(records) { record in
                     Button {
@@ -25,29 +26,30 @@ struct HistoryView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .onDelete { appModel.history.remove(atOffsets: $0) }
+                .onDelete { history.remove(atOffsets: $0) }
             }
             .listStyle(.plain)
             .overlay {
                 if records.isEmpty {
-                    ContentUnavailableView(
-                        "No calls yet",
+                    EmptyStateView(
+                        title: "No calls yet",
                         systemImage: "clock",
-                        description: Text("The calls you place appear here. Tap one to call the number again.")
+                        description: "The calls you place appear here. Tap one to call the number again."
                     )
                 }
             }
             .navigationTitle("History")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Clear", role: .destructive) { confirmingClear = true }
                         .disabled(records.isEmpty)
                 }
             }
             .confirmationDialog("Clear the call history?", isPresented: $confirmingClear, titleVisibility: .visible) {
-                Button("Clear History", role: .destructive) { appModel.history.clear() }
+                Button("Clear History", role: .destructive) { history.clear() }
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private func row(_ record: CallRecord) -> some View {

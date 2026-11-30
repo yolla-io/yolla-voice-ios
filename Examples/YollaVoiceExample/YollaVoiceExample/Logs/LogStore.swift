@@ -6,9 +6,8 @@
 // Part of the Yolla Voice example app; see the LICENSE file in the example's folder.
 //
 
+import Combine
 import Foundation
-import Foundation
-import Observation
 
 struct LogEntry: Identifiable, Equatable {
     let id = UUID()
@@ -18,9 +17,9 @@ struct LogEntry: Identifiable, Equatable {
 
 /// The app's own events: CallKit, the token request, call state changes, errors. The SDK's log is not here: the SDK
 /// keeps it to itself and sends it to the platform.
-@MainActor @Observable
-final class LogStore {
-    private(set) var entries: [LogEntry] = []
+@MainActor
+final class LogStore: ObservableObject {
+    @Published private(set) var entries: [LogEntry] = []
     private let capacity = 2000
 
     func app(_ message: String) {

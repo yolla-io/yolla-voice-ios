@@ -9,14 +9,14 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(AppModel.self) private var appModel
+    @EnvironmentObject private var appModel: AppModel
     @State private var draft = Settings.default
     @State private var tokenMode = 0 // 0 = URL, 1 = pasted
     @State private var tokenURL = ""
     @State private var pastedToken = ""
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section("Call token") {
                     Picker("Source", selection: $tokenMode) {
@@ -30,8 +30,7 @@ struct SettingsView: View {
                             "Before each call the app sends POST <url> with {\"to\": \"<number>\"} and expects {\"callToken\": \"…\"}"
                         ).font(.footnote).foregroundStyle(.secondary)
                     default:
-                        TextField("Call token (one per call)", text: $pastedToken, axis: .vertical).lineLimit(3...6)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        pastedTokenField.textInputAutocapitalization(.never).autocorrectionDisabled()
                         Text("The call goes to the number inside the token, not the one typed in the dialer.").font(
                             .footnote
                         ).foregroundStyle(.secondary)
@@ -53,6 +52,16 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .onAppear(perform: load)
+        }
+        .navigationViewStyle(.stack)
+    }
+
+    /// A token is long: the field grows to a few lines where the system can do it (iOS 16 and later).
+    @ViewBuilder private var pastedTokenField: some View {
+        if #available(iOS 16.0, *) {
+            TextField("Call token (one per call)", text: $pastedToken, axis: .vertical).lineLimit(3...6)
+        } else {
+            TextField("Call token (one per call)", text: $pastedToken)
         }
     }
 

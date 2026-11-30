@@ -11,8 +11,8 @@ import SwiftUI
 import YollaVoiceSDK
 
 struct InCallView: View {
-    @Environment(AppModel.self) private var appModel
-    let call: CallViewModel
+    @EnvironmentObject private var appModel: AppModel
+    @ObservedObject var call: CallViewModel
     @State private var showKeypad = false
     @State private var now = Date()
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -55,12 +55,12 @@ struct InCallView: View {
         }
         .padding()
         .onReceive(ticker) { now = $0 }
-        .onChange(of: call.phase) { _, phase in
+        .onChange(of: call.phase) { phase in
             if case .ended = phase {
                 // Long enough to read how the call ended, and for the SDK's tone to finish: closing the screen
                 // releases the audio session when CallKit is off.
                 Task {
-                    try? await Task.sleep(for: max(.seconds(2), call.endToneDuration)); appModel.dismissCall(call)
+                    try? await Task.sleep(seconds: max(2, call.endToneDuration)); appModel.dismissCall(call)
                 }
             }
         }

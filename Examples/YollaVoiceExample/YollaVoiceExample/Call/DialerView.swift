@@ -10,7 +10,7 @@ import SwiftUI
 import YollaVoiceSDK
 
 struct DialerView: View {
-    @Environment(AppModel.self) private var appModel
+    @EnvironmentObject private var appModel: AppModel
     @State private var number = ""
     @State private var placing = false
     @FocusState private var numberFocused: Bool
@@ -19,7 +19,7 @@ struct DialerView: View {
     private var canCall: Bool { problems.isEmpty && !number.trimmingCharacters(in: .whitespaces).isEmpty && !placing }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             // The content scrolls: with the keyboard up it does not fit the screen, and a stack that cannot scroll
             // would spread over the title. Without the keyboard it stays centred, as high as the screen.
             GeometryReader { geometry in
@@ -60,7 +60,7 @@ struct DialerView: View {
                     .padding()
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .dismissesKeyboardOnScroll()
             }
             // The phone pad has no return key: "Done" above it puts the keyboard away, and so does dragging it down.
             .toolbar {
@@ -71,5 +71,6 @@ struct DialerView: View {
             }
             .navigationTitle("Yolla Voice")
         }
+        .navigationViewStyle(.stack)
     }
 }

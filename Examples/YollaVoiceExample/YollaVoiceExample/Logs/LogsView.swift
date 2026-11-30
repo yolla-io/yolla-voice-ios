@@ -9,11 +9,12 @@
 import SwiftUI
 
 struct LogsView: View {
-    @Environment(AppModel.self) private var appModel
-    private var visible: [LogEntry] { appModel.logs.entries }
+    @EnvironmentObject private var logs: LogStore
+    @State private var sharing = false
+    private var visible: [LogEntry] { logs.entries }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollViewReader { proxy in
                 List(visible) { entry in
                     VStack(alignment: .leading, spacing: 2) {
@@ -24,32 +25,37 @@ struct LogsView: View {
                     .id(entry.id)
                 }
                 .listStyle(.plain)
-                .onChange(of: visible.last?.id) { _, _ in
+                .onChange(of: visible.last?.id) { _ in
                     if let last = visible.last { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
             .overlay {
                 if visible.isEmpty {
-                    ContentUnavailableView(
-                        "No events yet",
+                    EmptyStateView(
+                        title: "No events yet",
                         systemImage: "doc.text",
-                        description: Text(
+                        description:
                             "The app's own events appear here. The SDK's log is sent to the platform, not shown in the app."
-                        )
                     )
                 }
             }
             .navigationTitle("Logs")
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    ShareLink(item: appModel.logs.exportText) { Image(systemName: "square.and.arrow.up") }
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button {
+                        sharing = true
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
                     Button(role: .destructive) {
-                        appModel.logs.clear()
+                        logs.clear()
                     } label: {
                         Image(systemName: "trash")
                     }
                 }
             }
+            .sheet(isPresented: $sharing) { ActivityView(items: [logs.exportText]) }
         }
+        .navigationViewStyle(.stack)
     }
 }

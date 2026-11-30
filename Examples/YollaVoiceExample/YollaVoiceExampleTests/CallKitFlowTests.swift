@@ -56,7 +56,7 @@ final class FakeCall: CallControlling, @unchecked Sendable {
 @MainActor struct CallKitFlowTests {
     /// Tones of 200 ms, so that the tests do not wait for the real three-second busy tone.
     static let shortTones: EndToneDurations = {
-        let short = Duration.milliseconds(200)
+        let short: TimeInterval = 0.2
         return EndToneDurations(ended: short, busy: short, noAnswer: short, failed: short)
     }()
 
@@ -109,7 +109,7 @@ final class FakeCall: CallControlling, @unchecked Sendable {
         let ck = FakeCallKit(); let vm = makeVM(callKit: ck); let call = FakeCall()
         vm.attach(call)
         vm.callDidDisconnect(reason: .cancelled, error: nil) // e.g. SDK ended it locally without a CallKit action
-        try await Task.sleep(for: .milliseconds(100)) // no tone follows a cancelled call: nothing to wait for
+        try await Task.sleep(seconds: 0.1) // no tone follows a cancelled call: nothing to wait for
         #expect(ck.reportedEnds.map(\.1) == [.remoteEnded])
     }
 
@@ -119,9 +119,9 @@ final class FakeCall: CallControlling, @unchecked Sendable {
         vm.attach(call)
         vm.didConnect()
         vm.callDidDisconnect(reason: .remoteHangup, error: nil)
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(seconds: 0.1)
         #expect(ck.reportedEnds.isEmpty) // the 200 ms end tone is still playing
-        try await Task.sleep(for: .milliseconds(400))
+        try await Task.sleep(seconds: 0.4)
         #expect(ck.reportedEnds.map(\.1) == [.remoteEnded])
     }
 
@@ -132,9 +132,9 @@ final class FakeCall: CallControlling, @unchecked Sendable {
         let error = VoiceError(code: "sip_486", message: "Busy Here", sipStatus: 486)
         vm.callDidFailToConnect(reason: .busy, error: error)
         #expect(vm.phase == .ended(reason: .busy, error: error))
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(seconds: 0.1)
         #expect(ck.reportedEnds.isEmpty) // the busy tone is still playing
-        try await Task.sleep(for: .milliseconds(400))
+        try await Task.sleep(seconds: 0.4)
         #expect(ck.reportedEnds.map(\.1) == [.failed])
     }
 
@@ -145,7 +145,7 @@ final class FakeCall: CallControlling, @unchecked Sendable {
             reason: .noAnswer,
             error: VoiceError(code: "sip_480", message: "Temporarily Unavailable", sipStatus: 480)
         )
-        try await Task.sleep(for: .milliseconds(500))
+        try await Task.sleep(seconds: 0.5)
         #expect(ck.reportedEnds.map(\.1) == [.unanswered])
     }
 
@@ -168,16 +168,16 @@ final class FakeCall: CallControlling, @unchecked Sendable {
     }
 
     @Test func endToneDurationFollowsTheToneTheSDKPlays() {
-        #expect(CallViewModel.endToneDuration(reason: .busy, wasConnected: false, tones: .sdk) >= .seconds(3))
-        #expect(CallViewModel.endToneDuration(reason: .failed, wasConnected: false, tones: .sdk) >= .seconds(2))
+        #expect(CallViewModel.endToneDuration(reason: .busy, wasConnected: false, tones: .sdk) >= 3)
+        #expect(CallViewModel.endToneDuration(reason: .failed, wasConnected: false, tones: .sdk) >= 2)
         #expect(
-            CallViewModel.endToneDuration(reason: .noAnswer, wasConnected: false, tones: .sdk) >= .milliseconds(800)
+            CallViewModel.endToneDuration(reason: .noAnswer, wasConnected: false, tones: .sdk) >= 0.8
         )
         #expect(
-            CallViewModel.endToneDuration(reason: .remoteHangup, wasConnected: true, tones: .sdk) >= .milliseconds(500)
+            CallViewModel.endToneDuration(reason: .remoteHangup, wasConnected: true, tones: .sdk) >= 0.5
         )
-        #expect(CallViewModel.endToneDuration(reason: .remoteHangup, wasConnected: true, tones: .sdk) < .seconds(1))
-        #expect(CallViewModel.endToneDuration(reason: .cancelled, wasConnected: false, tones: .sdk) == .zero)
+        #expect(CallViewModel.endToneDuration(reason: .remoteHangup, wasConnected: true, tones: .sdk) < 1)
+        #expect(CallViewModel.endToneDuration(reason: .cancelled, wasConnected: false, tones: .sdk) == 0)
     }
 
     @Test func endActionBeforeConnectFinishesHangsUpOnceAttached() async {
@@ -186,7 +186,7 @@ final class FakeCall: CallControlling, @unchecked Sendable {
         #expect(call.hangups == 0)
         vm.attach(call)
         await Task.yield()
-        try? await Task.sleep(for: .milliseconds(50))
+        try? await Task.sleep(seconds: 0.05)
         #expect(call.hangups == 1)
     }
 

@@ -7,21 +7,21 @@
 //
 
 import AVFAudio
+import Combine
 import Foundation
-import Observation
 import YollaVoiceSDK
 
 /// Owns the SDK client, settings, logs, the call history, CallKit and the active call.
-@MainActor @Observable
-final class AppModel {
-    var settings: Settings {
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var settings: Settings {
         didSet { settingsStore.save(settings) }
     }
     let logs = LogStore()
     let history: CallHistory
     let callKit = CallKitManager()
-    var activeCall: CallViewModel?
-    var alert: String?
+    @Published var activeCall: CallViewModel?
+    @Published var alert: String?
     private let settingsStore: SettingsStore
     private(set) var client: VoiceClient?
     /// Call tokens between `placeCall`, which gets them, and `performStart`, which CallKit triggers, by call UUID.
@@ -88,7 +88,7 @@ final class AppModel {
             // An alert set while the call screen is still sliding away is dropped by SwiftUI: let it close first.
             if callScreenClosedByFailure {
                 callScreenClosedByFailure = false
-                try? await Task.sleep(for: .milliseconds(700))
+                try? await Task.sleep(seconds: 0.7)
             }
             // A call that could not start (no token, CallKit refused it, the connect failed) is in the history too.
             if !attemptRecorded {

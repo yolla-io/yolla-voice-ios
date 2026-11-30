@@ -10,12 +10,15 @@ import SwiftUI
 
 @main
 struct YollaVoiceExampleApp: App {
-    @State private var appModel = AppModel()
+    @StateObject private var appModel = AppModel()
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(appModel)
+                .environmentObject(appModel)
+                // The log and the history publish their own changes: the views that show them observe them directly.
+                .environmentObject(appModel.logs)
+                .environmentObject(appModel.history)
         }
     }
 }
