@@ -706,7 +706,7 @@ func message(for error: Error) -> String {
 
 | Code | Where | Meaning and what to do |
 |---|---|---|
-| `invalid_token` | `connect`, `callDidFailToConnect`; rarely `setOnHold`, `callDidDisconnect` | The token is not a call token, has expired or was already used. Get a new token from your backend. |
+| `invalid_token` | `connect`, `callDidFailToConnect`; rarely `setOnHold`, `callDidDisconnect` | The token is not a call token, has expired, was already used, or names no caller number (a call needs one). Get a new token from your backend. |
 | `microphone_denied` | `connect` | The user refused the microphone. Send them to the app's page in Settings. |
 | `call_in_progress` | `connect` | This client already has a call. |
 | `network_error` | `connect` | The platform could not be reached. Offer to retry. |
@@ -753,7 +753,9 @@ that `audioDevice.configure()` ran.
 **The call drops when the app goes to the background.** The `audio` background mode is missing.
 
 **`invalid_token` on every call.** The token is requested too early or used twice, or the backend returns something
-that is not the platform's call token. Ask for a token at the moment of the call and pass it on unchanged.
+that is not the platform's call token. Ask for a token at the moment of the call and pass it on unchanged. A token
+issued without a caller number (or with an anonymous one) is refused too: the backend must ask for the call with a
+caller ID.
 
 **The system keeps showing a call after it ended.** An end was not reported to CallKit: see the list after the code
 in [CallKit](#5-callkit).

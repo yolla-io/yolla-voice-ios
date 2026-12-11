@@ -14,7 +14,7 @@ let package = Package(
         .package(url: "https://github.com/stasel/WebRTC.git", exact: "155.0.0"),
     ],
     targets: [
-        .binaryTarget(name: "YollaVoiceSDK", url: "https://github.com/yolla-io/yolla-voice-ios/releases/download/0.2.1/YollaVoiceSDK.xcframework.zip", checksum: "70b4bd6a13353161034971b49b3fe28f85d74aafc415e68e56a87d182898a1b2"),
+        .binaryTarget(name: "YollaVoiceSDK", url: "https://github.com/yolla-io/yolla-voice-ios/releases/download/0.3.0/YollaVoiceSDK.xcframework.zip", checksum: "10daebe70002f5fcd35128e0295364e8c967590085c7a472bbf1469c42a7edea"),
         // A binary target cannot declare dependencies; this empty target brings WebRTC, which the binary links to.
         .target(name: "YollaVoiceSDKDependencies", dependencies: [.product(name: "WebRTC", package: "WebRTC")]),
     ]
